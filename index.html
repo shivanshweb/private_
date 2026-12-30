@@ -45,7 +45,6 @@ input{background:#fff;color:var(--ink);flex:1 1 200px;max-width:280px}
 <h1 id="q" tabindex="-1" style="outline:0">Go out on a date with me?</h1>
 <div class="pick"><button id="yes" type="button">Yes</button><button id="no" type="button">No</button></div>
 <p class="say" id="reply" role="status"></p>
-<p style="font-size:15px">Psst, the flower just sent me a notification that you unlocked it 🌸</p>
 </section>
 <style>
 #days,#times{display:grid;gap:6px;width:100%;max-width:440px}
@@ -57,10 +56,11 @@ input{background:#fff;color:var(--ink);flex:1 1 200px;max-width:280px}
 #days button[aria-pressed=true],#times button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
 #days button:disabled,#times button:disabled{background:none;border-color:transparent;color:#8d4a70;font-weight:400;cursor:default}
 #set:disabled{background:#8d4a70;border-color:#8d4a70;cursor:default}
-#back{background:none;color:var(--ink);border-color:var(--ink)}
+.plain{background:none;color:var(--ink);border-color:var(--ink)}
 </style>
 <section id="when" hidden>
 <h1 id="wq" tabindex="-1" style="outline:0">When are you free?</h1>
+<p>I won't know until you send me the date you pick, so choose one and lock it in with me.</p>
 <div id="days" role="group" aria-label="Pick a day"></div>
 <div id="times" role="group" aria-label="Pick a time"></div>
 <p class="say" id="picked" role="status">Pick a day and a time.</p>
@@ -69,10 +69,10 @@ input{background:#fff;color:var(--ink);flex:1 1 200px;max-width:280px}
 <section id="done" hidden>
 <h1 id="end" tabindex="-1" style="outline:0">It's a date!</h1>
 <p id="final" style="font-size:20px;font-weight:600"></p>
+<p>I won't know until you send me the date you picked, so tap below to lock it in with me.</p>
+<a id="sms" href="#" style="background:var(--hot);color:#fff;font-weight:600;text-decoration:none;padding:13px 24px;border-radius:25px">Text me your answer 💌</a>
+<div class="pick" style="gap:10px;min-height:0;flex-wrap:wrap"><button id="copy" class="plain" type="button">Copy it</button><button id="back" class="plain" type="button">Change the time</button></div>
 <p id="sent" class="say" role="status"></p>
-<a id="sms" href="#" hidden style="background:var(--hot);color:#fff;font-weight:600;text-decoration:none;padding:13px 24px;border-radius:25px">Text my answer</a>
-<p>Now come and tell me in person.</p>
-<button id="back" type="button">Change the time</button>
 </section>
 </main>
 <style>
@@ -119,20 +119,12 @@ const wrong=[
   "Last hint: 3 words, and the first one is \"touch\"."
 ];
 let t, w=0;
-// Sends a notification through the ntfy app on unlock and on lock-in. The page tells the visitor both times.
-// Tries a normal POST first, then a plain link request. Returns '' when sent, or the reason it failed.
-const channel='https://ntfy.sh/touchmenot-f663bc073762';
-const attempt=(url,opt)=>fetch(url,opt).then(r=>r.ok?'':'error '+r.status).catch(()=>'blocked');
-const ping=async text=>{
-  const why=await attempt(channel,{method:'POST',body:text});
-  return why&&await attempt(channel+'/publish?message='+encodeURIComponent(text),{cache:'no-store'});
-};
 const fold=()=>{plant.classList.add('fold');clearTimeout(t);t=setTimeout(()=>plant.classList.remove('fold'),1700)};
 plant.addEventListener('pointerdown',fold);
 const show=(from,to,head)=>{$(from).hidden=true;$(to).hidden=false;$(head).focus()};
 $('gate').addEventListener('submit',e=>{
   e.preventDefault();
-  if($('word').value.toLowerCase().replace(/[^a-z]/g,'')==='touchmenot'){show('lock','ask','q');ping('The flower was unlocked! 🌸')}
+  if($('word').value.toLowerCase().replace(/[^a-z]/g,'')==='touchmenot')show('lock','ask','q');
   else{$('hint').textContent=$('word').value.trim()?wrong[Math.min(w++,wrong.length-1)]:"Type a guess first.";fold();$('word').select()}
 });
 const lines=["Oops, that button is shy. Try the other one.","It folded up again. Back to yes!","This flower only knows one answer."];
@@ -184,11 +176,9 @@ $('set').addEventListener('click',()=>{
   $('final').textContent=`${full(day)}, ${clock(hour)}`;
   $('sent').textContent='Sending your answer…';
   const answer=`It's a date! ${full(day)}, ${clock(hour)} 💌`;
-  $('sms').hidden=true;$('sms').href='sms:?&body='+encodeURIComponent(answer);
-  ping(answer).then(why=>{
-    $('sent').textContent=why?`It didn't send by itself (${why}). Tap below to text it to me.`:'Your answer has been sent.';
-    $('sms').hidden=!why;
-  });
+  $('sms').href='sms:?&body='+encodeURIComponent(answer);
+  $('copy').onclick=()=>navigator.clipboard.writeText(answer).then(()=>$('sent').textContent='Copied! Now paste it to me.',()=>$('sent').textContent=answer);
+  $('sent').textContent='';
   show('when','done','end');plant.classList.add('joy');scrollTo(0,0);
 });
 $('back').addEventListener('click',()=>{plant.classList.remove('joy');draw();show('done','when','wq')});
