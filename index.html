@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Touch me not</title>
+<meta name="claude:search" content="A small romantic one-screen website with a password lock. The visitor guesses the name of a flower to unlock it, answers a date invitation with yes or no, then picks a day and time from a small calendar running to 7 January. Illustrated with pink pompom flowers and green leaves that fold when touched. Also: ask-out page, will you go on a date with me, can't click no.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{--bg:#ffc4de;--ink:#43102f;--hot:#c4125f;--leaf:#2f7d4a;--deep:#1d5a37}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+h1{font:400 clamp(34px,8vw,52px)/1.05 "Young Serif",Georgia,serif;margin:0;text-wrap:balance}
+p{margin:0}
+[hidden]{display:none!important}
+button,input{font:600 17px Figtree,system-ui,sans-serif;min-height:50px;border-radius:25px;border:2px solid var(--ink);padding:0 24px}
+button{background:var(--hot);border-color:var(--hot);color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{padding:clamp(28px,7vh,64px) 20px 8px;text-align:center;flex:none}
+section{display:grid;gap:16px;justify-items:center;max-width:620px;margin:auto}
+form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+input{background:#fff;color:var(--ink);flex:1 1 200px;max-width:280px}
+.say{min-height:26px}
+.pick{display:flex;gap:18px;align-items:center;justify-content:center;min-height:84px}
+#yes{transition:transform .3s;min-width:110px}
+#no{background:#fff;color:var(--ink);border-color:var(--ink);min-width:90px}
+</style>
+<main>
+<section id="lock">
+<h1>The flower you can't touch</h1>
+<label for="word">This page is locked. Enter the password.</label>
+<form id="gate">
+<input id="word" type="text" placeholder="Password" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button>Unlock</button>
+</form>
+<p class="say" id="hint" role="status"></p>
+</section>
+<section id="ask" hidden>
+<h1 id="q" tabindex="-1" style="outline:0">Go out on a date with me?</h1>
+<div class="pick"><button id="yes" type="button">Yes</button><button id="no" type="button">No</button></div>
+<p class="say" id="reply" role="status"></p>
+<p style="font-size:15px">Psst, the flower just sent me a notification that you unlocked it 🌸</p>
+</section>
+<style>
+#days,#times{display:grid;gap:6px;width:100%;max-width:440px}
+#days{grid-template-columns:repeat(7,minmax(0,1fr))}
+#times{grid-template-columns:repeat(4,minmax(0,1fr))}
+#days span{font-size:14px}
+#days button,#times button{background:#fff;color:var(--ink);border-color:#fff;padding:0;min-height:48px;border-radius:14px;line-height:1.1}
+#days small{display:block;font-size:13px;font-weight:400}
+#days button[aria-pressed=true],#times button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff}
+#days button:disabled,#times button:disabled{background:none;border-color:transparent;color:#8d4a70;font-weight:400;cursor:default}
+#set:disabled{background:#8d4a70;border-color:#8d4a70;cursor:default}
+#back{background:none;color:var(--ink);border-color:var(--ink)}
+</style>
+<section id="when" hidden>
+<h1 id="wq" tabindex="-1" style="outline:0">When are you free?</h1>
+<div id="days" role="group" aria-label="Pick a day"></div>
+<div id="times" role="group" aria-label="Pick a time"></div>
+<p class="say" id="picked" role="status">Pick a day and a time.</p>
+<button id="set" type="button" disabled>Lock it in</button>
+</section>
+<section id="done" hidden>
+<h1 id="end" tabindex="-1" style="outline:0">It's a date!</h1>
+<p id="final" style="font-size:20px;font-weight:600"></p>
+<p id="sent" class="say" role="status"></p>
+<p>Now come and tell me in person.</p>
+<button id="back" type="button">Change the time</button>
+</section>
+</main>
+<style>
+#plant{flex:1 1 auto;min-height:260px;width:100%;height:0;display:block;cursor:pointer}
+.lf{transform:translate(var(--x),0) rotate(var(--a));transition:transform .45s ease var(--d)}
+.fold .lf{transform:translate(var(--x),0) rotate(var(--b))}
+.pom{transition:transform .8s}
+.joy .pom{transform:scale(1.35)}
+</style>
+<svg id="plant" viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A touch-me-not plant with pink flowers. Its leaves fold when touched."></svg>
+<script>
+{
+const $=i=>document.getElementById(i), plant=$('plant');
+const frond=(x,y,r,n,c)=>{
+  let s=`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0H${n*13+8}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+  for(let i=1;i<=n;i++)for(const k of[-1,1])
+    s+=`<path class="lf" style="--x:${i*13}px;--a:${k*68}deg;--b:${k*9}deg;--d:${(n-i)*35}ms" d="M0 0Q18 -9 ${46-Math.abs(i-n/2)*2.4} 0Q18 9 0 0" fill="${k<0?c:'#4a9c5f'}"/>`;
+  return s+'</g>';
+};
+const pom=(x,y,r)=>{
+  let s=`<g transform="translate(${x} ${y})"><g class="pom"><circle r="${r*.62}" fill="#e0468c"/>`;
+  for(let i=0;i<84;i++){
+    const a=i*2.39996,l=r*(.72+.28*((i*7)%10)/10),X=(Math.cos(a)*l).toFixed(1),Y=(Math.sin(a)*l).toFixed(1);
+    s+=`<path d="M0 0L${X} ${Y}" stroke="${Y<0?'#f0659f':'#c4125f'}" stroke-width="2"/><circle cx="${X}" cy="${Y}" r="2.8" fill="#fff3b8"/>`;
+  }
+  return s+'</g></g>';
+};
+plant.innerHTML=`
+<circle cx="400" cy="250" r="215" fill="#ffdcea"/>
+<path d="M0 430Q200 360 420 415T800 385V500H0Z" fill="#6fb37c"/>
+<g fill="none" stroke="#1d5a37" stroke-width="7" stroke-linecap="round">
+<path d="M400 480C392 360 412 250 400 130"/><path d="M398 400C350 350 290 330 262 215"/><path d="M402 370C450 330 520 310 540 195"/></g>
+${frond(330,340,196,9,'#1d5a37')}${frond(470,326,-14,9,'#1d5a37')}
+${frond(403,270,-150,7,'#2f7d4a')}${frond(405,250,-32,7,'#2f7d4a')}
+${frond(396,425,164,11,'#2f7d4a')}${frond(402,420,14,11,'#2f7d4a')}
+${pom(262,205,48)}${pom(540,185,52)}${pom(400,115,66)}
+<path d="M0 470Q260 425 480 462T800 450V500H0Z" fill="#2f7d4a"/>`;
+const wrong=[
+  "Naaur! Think harder.",
+  "Naaaaur, the flower is giggling at you.",
+  "So close. Okay, maybe not that close. Hint: it's a real flower, and it's shy.",
+  "Hint: its leaves fold up when you touch them. Try tapping the plant.",
+  "Hint: the name literally tells you what not to do.",
+  "Last hint: 3 words, and the first one is \"touch\"."
+];
+let t, w=0;
+// Sends a notification through the ntfy app on unlock and on lock-in. The page tells the visitor both times.
+const ping=text=>fetch('https://ntfy.sh/touchmenot-f663bc073762',{method:'POST',body:text,keepalive:true}).then(r=>r.ok).catch(()=>false);
+const fold=()=>{plant.classList.add('fold');clearTimeout(t);t=setTimeout(()=>plant.classList.remove('fold'),1700)};
+plant.addEventListener('pointerdown',fold);
+const show=(from,to,head)=>{$(from).hidden=true;$(to).hidden=false;$(head).focus()};
+$('gate').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('word').value.toLowerCase().replace(/[^a-z]/g,'')==='touchmenot'){show('lock','ask','q');ping('The flower was unlocked! 🌸')}
+  else{$('hint').textContent=$('word').value.trim()?wrong[Math.min(w++,wrong.length-1)]:"Type a guess first.";fold();$('word').select()}
+});
+const lines=["Oops, that button is shy. Try the other one.","It folded up again. Back to yes!","This flower only knows one answer."];
+let n=0;
+// Hovering over No with a mouse, or tapping it on a phone, swaps the two buttons.
+const swap=()=>{const row=$('no').parentElement.style;row.flexDirection=row.flexDirection?'':'row-reverse'};
+$('no').addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  swap();
+  $('reply').textContent=lines[n++%lines.length];fold();
+});
+$('no').addEventListener('click',()=>{
+  swap();
+  $('reply').textContent=lines[n++%lines.length];
+  $('yes').style.transform=`scale(${Math.min(1+n*.05,1.2)})`;
+  $('yes').focus();fold();
+});
+$('yes').addEventListener('click',()=>{draw();show('ask','when','wq')});
+
+// Calendar: 30 Dec 2026 to 7 Jan 2027. Past days and times can't be picked.
+const first=new Date(2026,11,30), last=new Date(2027,0,7), hours=[10,12,14,15,16,17,18,20];
+const clock=h=>`${h%12||12} ${h<12?'am':'pm'}`;
+let day=null, hour=null;
+const at=(d,h)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),h);
+const full=d=>d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+const open=d=>d>=first&&d<=last&&hours.some(h=>at(d,h)>new Date());
+const draw=()=>{
+  let c=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<span>${x}</span>`).join('');
+  for(let i=0;i<14;i++){
+    const d=new Date(2026,11,28+i);
+    c+=`<button type="button" data-i="${i}" aria-label="${full(d)}" aria-pressed="${!!day&&+d===+day}" ${open(d)?'':'disabled'}>${d.getDate()}<small>${d.getMonth()?'Dec':'Jan'}</small></button>`;
+  }
+  $('days').innerHTML=c;
+  $('times').innerHTML=hours.map(h=>`<button type="button" data-h="${h}" aria-pressed="${h===hour}" ${day&&at(day,h)<=new Date()?'disabled':''}>${clock(h)}</button>`).join('');
+  $('set').disabled=!day||hour===null;
+  $('picked').textContent=day&&hour!==null?`${full(day)}, ${clock(hour)}`:day?`${full(day)}. What time?`:hour!==null?`${clock(hour)}. Which day?`:'Pick a day and a time.';
+};
+$('days').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  day=new Date(2026,11,28+ +b.dataset.i);
+  if(hour!==null&&at(day,hour)<=new Date())hour=null;
+  draw();$('days').querySelector(`[data-i="${b.dataset.i}"]`).focus();
+});
+$('times').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  hour=+b.dataset.h;draw();$('times').querySelector(`[data-h="${hour}"]`).focus();
+});
+$('set').addEventListener('click',()=>{
+  $('final').textContent=`${full(day)}, ${clock(hour)}`;
+  $('sent').textContent='Sending your answer…';
+  ping(`It's a date! ${full(day)}, ${clock(hour)} 💌`).then(ok=>$('sent').textContent=ok?'Your answer has been sent.':"It didn't send, so text me the day and time.");
+  show('when','done','end');plant.classList.add('joy');scrollTo(0,0);
+});
+$('back').addEventListener('click',()=>{plant.classList.remove('joy');draw();show('done','when','wq')});
+}
+</script>
+</body>
+</html>
