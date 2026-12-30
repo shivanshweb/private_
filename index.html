@@ -120,13 +120,11 @@ const wrong=[
 ];
 let t, w=0;
 // Sends a notification through the ntfy app on unlock and on lock-in. The page tells the visitor both times.
-// Tries a normal POST first, then a plain link request. Returns '' when sent, or the reason it failed.
-const channel='https://ntfy.sh/touchmenot-f663bc073762';
-const attempt=(url,opt)=>fetch(url,opt).then(r=>r.ok?'':'error '+r.status).catch(()=>'blocked');
-const ping=async text=>{
-  const why=await attempt(channel,{method:'POST',body:text});
-  return why&&await attempt(channel+'/publish?message='+encodeURIComponent(text),{cache:'no-store'});
-};
+const ping=text=>fetch('https://formspree.io/f/xqpbnvwg',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','Accept':'application/json'},
+  body:JSON.stringify({message:text})
+}).then(r=>r.ok?'':'error '+r.status).catch(()=>'blocked');
 const fold=()=>{plant.classList.add('fold');clearTimeout(t);t=setTimeout(()=>plant.classList.remove('fold'),1700)};
 plant.addEventListener('pointerdown',fold);
 const show=(from,to,head)=>{$(from).hidden=true;$(to).hidden=false;$(head).focus()};
